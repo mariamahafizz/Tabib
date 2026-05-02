@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tabib — Clinical Decision Support</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="pulse"></span>
+    Tabib
+    <span class="ar">طبيب</span>
+    <span class="tagline">Clinical Decision Support</span>
+  </div>
+  <div class="header-right">
+    <button class="api-key-btn" id="apiKeyBtn" onclick="openApiKeyModal()">SET API KEY</button>
+    <div class="patient-chip" onclick="openPatientModal()">
+      <div class="patient-avatar" id="patientAvatar">A</div>
+      <div class="patient-info">
+        <div class="name" id="patientName">—</div>
+        <div class="meta" id="patientMeta">—</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: CONSULTATION -->
+  <section class="consultation">
+    <div class="consultation-header">
+      <div class="section-title">Live Consultation</div>
+      <div class="recording-status" id="recordingStatus">
+        <span class="dot"></span>
+        <span id="recordingLabel">IDLE</span>
+      </div>
+    </div>
+
+    <div class="transcript" id="transcript">
+      <div class="transcript-empty" id="transcriptEmpty">
+        <h2>Begin Consultation</h2>
+        <p>Tap the microphone to start dictation, or type to add to the transcript. Tabib listens in real time and surfaces clinical insights as the conversation unfolds.</p>
+        <div class="hint">
+          <strong>Demo tip</strong>
+          Try: "Patient reports severe headaches with vision blur for 2 weeks. I'd like to prescribe ibuprofen 400mg."
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="speaker-toggle">
+        <button class="active doctor" data-speaker="doctor" onclick="setSpeaker('doctor')">Doctor</button>
+        <button data-speaker="patient" onclick="setSpeaker('patient')">Patient</button>
+      </div>
+      <div class="input-row">
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()" title="Voice input">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+        </button>
+        <input type="text" class="text-input" id="textInput" placeholder="Type or dictate the conversation..." onkeydown="if(event.key==='Enter')addTurn()" />
+        <button class="send-btn" onclick="addTurn()">Send</button>
+        <button class="end-btn" onclick="endConsultation()">End & Generate Report</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: INSIGHTS -->
+  <aside class="insights">
+    <div class="insights-header">
+      <div class="ai-badge" id="aiBadge">
+        <span class="dot"></span>
+        <span id="aiBadgeText">TABIB · IDLE</span>
+      </div>
+      <div class="section-title">Insights</div>
+    </div>
+    <div class="insights-body" id="insightsBody">
+      <div class="insights-empty">
+        <div class="icon">◇</div>
+        <p>As the consultation unfolds, Tabib will surface differential diagnoses, drug interaction alerts, referral suggestions, and clinical guideline checks here.</p>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- API KEY MODAL -->
+<div class="modal-backdrop" id="apiKeyModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Anthropic API Key</div>
+      <button class="modal-close" onclick="closeApiKeyModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="api-help">
+        Tabib uses Claude to power its real-time clinical reasoning. Your key is stored only in this browser (localStorage). Get a key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>.
+      </div>
+      <input type="password" class="api-input" id="apiKeyInput" placeholder="sk-ant-..." />
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeApiKeyModal()">Cancel</button>
+      <button class="btn primary" onclick="saveApiKey()">Save Key</button>
+    </div>
+  </div>
+</div>
+
+<!-- PATIENT MODAL -->
+<div class="modal-backdrop" id="patientModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Patient Profile</div>
+      <button class="modal-close" onclick="closePatientModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="patient-detail-grid" id="patientDetailGrid"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closePatientModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- REPORT MODAL -->
+<div class="modal-backdrop" id="reportModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Consultation Report</div>
+      <button class="modal-close" onclick="closeReportModal()">×</button>
+    </div>
+    <div class="modal-body" id="reportBody"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeReportModal()">Close</button>
+      <button class="btn" onclick="window.print()">Print</button>
+      <button class="btn primary" onclick="copyReport()">Copy</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCRIPTS - load order matters: state first, then features -->
+<script src="js/main.js"></script>
+<script src="js/patient.js"></script>
+<script src="js/transcript.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/report.js"></script>
+<script>window.addEventListener('DOMContentLoaded', init);</script>
+
+</body>
+</html>
